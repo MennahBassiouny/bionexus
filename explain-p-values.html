@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Run a simulated experiment on 1,000 genes and watch false positives pile up, then fix them with Bonferroni or FDR.">
+<meta name="author" content="BioNexus Hub">
+<link rel="canonical" href="https://bionexushub.com/explain-p-values.html">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BioNexus Hub">
+<meta property="og:title" content="P-values and Multiple Testing, Explained | BioNexus Hub">
+<meta property="og:description" content="Run a simulated experiment on 1,000 genes and watch false positives pile up, then fix them with Bonferroni or FDR.">
+<meta property="og:url" content="https://bionexushub.com/explain-p-values.html">
+<meta property="og:image" content="https://bionexushub.com/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="P-values and Multiple Testing, Explained | BioNexus Hub">
+<meta name="twitter:description" content="Run a simulated experiment on 1,000 genes and watch false positives pile up, then fix them with Bonferroni or FDR.">
+<meta name="twitter:image" content="https://bionexushub.com/og-image.jpg">
+
+<title>P-values and Multiple Testing, Explained - BioNexus Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: friendly, clear, no jargon until it is earned
+   IDEA a screening plate: every well is one gene tested, lit up when it is called significant
+   PICTURE a live field of 1,000 gene dots, real changes vs no change, coloured by found / missed / false alarm, plus a p-value histogram
+   COLOUR BioNexus navy hero band, white work surface, green for real finds, purple for false alarms, blue for the threshold
+   TYPE Space Grotesk display + Inter text + JetBrains Mono for numbers
+   LAYOUT laptop: navy hook band, then picture right with controls left; phone: title, picture, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1120);--ink:light-dark(#0f172a,#e5ecf7);--soft:light-dark(#475569,#9fb0c8);--panel:light-dark(#f2f6fd,#131c31);--line:light-dark(#d5deec,#26324d);--blue:#5b9cf8;--purple:#a855f7;--green:#10b981;--navy:#0f172a;--quiet:light-dark(#d9e1ee,#2a3654)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--navy);color:#e8eefb}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#c3cfe4;font-size:17px}
+.hero h1{margin-bottom:14px;color:#fff}
+.analogy{background:#18223a;border:1px solid #2b3a5c;border-radius:14px;padding:18px 20px}
+.analogy h3{color:#fff}
+.analogy p{font-size:15px;margin-bottom:10px}
+.dice{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.dice span{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;font:700 13px "JetBrains Mono",monospace;background:#22304f;color:#9fb0c8}
+.dice span.hit{background:var(--purple);color:#fff}
+.stage .wrap{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);grid-template-areas:"ctl pic";gap:clamp(20px,3vw,40px);align-items:start}
+.pic{grid-area:pic}
+.ctl{grid-area:ctl;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:12px}
+.ctl label{display:block;font-weight:600;font-size:14px;margin:14px 0 4px}
+.ctl label:first-of-type{margin-top:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row b{font:700 16px "JetBrains Mono",monospace;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{border:0;min-height:40px;padding:6px 4px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#06142e}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#06142e}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:4px 0 16px}
+.fg{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.fg b{display:block;font:700 clamp(26px,3.4vw,36px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.fg span{font-size:13px;color:var(--soft)}
+.fg.g{border-color:var(--green)}.fg.p{border-color:var(--purple)}.fg.b{border-color:var(--blue)}
+.fg.p b{color:var(--purple)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:8px}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.fig{position:relative;height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hist{display:flex;align-items:flex-end;gap:2px;height:150px;border-bottom:1px solid var(--line);position:relative;margin-top:8px}
+.hist div{flex:1;display:flex;flex-direction:column-reverse;height:100%}
+.hist i{display:block;background:var(--quiet)}
+.hist i.t{background:var(--green)}
+.hax{display:flex;justify-content:space-between;font:500 13px "JetBrains Mono",monospace;color:var(--soft);margin-top:4px}
+.sub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px}
+.sub p{font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{border-top:3px solid var(--blue);padding-top:12px}
+.step:nth-child(2){border-color:var(--purple)}
+.step:nth-child(3){border-color:var(--green)}
+.try{background:var(--panel)}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.q{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q p{font-size:15px}
+summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:32px}
+details p{margin-top:8px}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+@media(max-width:900px){.stage .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"pic" "ctl"}.ctl{position:static}.steps,.qs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.hero .wrap,.sub{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:230px}}
+</style>
+<style>
+.bnx-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px max(5vw,16px)}
+.bnx-bar .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bnx-bar img{height:34px;display:block}
+.bnx-bar nav{display:flex;gap:6px 18px;flex-wrap:wrap}
+.bnx-bar nav a{color:#0f172a;text-decoration:none;font:600 15px Inter,system-ui,sans-serif;padding:8px 0}
+.bnx-bar nav a:hover{color:#5b9cf8}
+.bnx-next{background:var(--bg)}
+.bnx-next ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px}
+.bnx-next a{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600}
+.bnx-next a:hover{border-color:var(--blue)}
+.bnx-foot{background:#0f172a;color:#c3cfe4;text-align:center;padding:24px 16px;font-size:14px}
+.bnx-foot a{color:inherit}
+</style>
+</head>
+<body>
+<div class="bnx-bar"><div class="in"><a href="index.html"><img src="fulllogo.jpg" alt="BioNexus Hub"></a><nav aria-label="Site"><a href="explainers.html">All explainers</a><a href="learn.html">Learn</a><a href="minicourses.html">Mini-courses</a><a href="glossary.html">Glossary</a></nav></div></div>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Why testing 1,000 genes fools you</h1>
+      <p>A <b>p-value</b> answers one question: if nothing were really going on, how surprising would my result be? A p-value of 0.05 means a result this extreme turns up by pure chance about 1 time in 20.</p>
+      <p>That is fine for one test. But an RNA-seq experiment tests thousands of genes at once, and 1 in 20 of thousands is a lot of genes that look important and are not. Below you can run that experiment yourself and see the false alarms pile up, then fix them.</p>
+    </div>
+    <div class="analogy" aria-label="Analogy">
+      <h3>Think of rolling a 20-sided die</h3>
+      <p>Rolling a 20 has a 1 in 20 chance, the same as p = 0.05. Roll once and get a 20, and it feels special. Roll 40 times and a couple of 20s are expected, nothing special at all:</p>
+      <div class="dice" id="dice" aria-hidden="true"></div>
+      <p>Each gene you test is one roll. The more genes you test, the more "lucky 20s" you get, even when nothing has changed.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band stage" aria-label="Interactive simulation">
+  <div class="wrap">
+    <div class="pic">
+      <h2 id="headline">Your experiment</h2>
+      <div class="figs" id="figs" aria-live="polite"></div>
+      <div class="legend">
+        <span><i class="key" style="background:var(--green)"></i>Real change, found</span>
+        <span><i class="key" style="border:2px solid var(--green)"></i>Real change, missed</span>
+        <span><i class="key" style="background:var(--purple)"></i>No change, but called significant</span>
+        <span><i class="key" style="background:var(--quiet)"></i>No change, correctly ignored</span>
+      </div>
+      <div class="fig"><svg id="dots" role="img" aria-label="One dot per gene tested"></svg></div>
+      <p class="hint" style="margin-top:6px">Each dot is one gene. The genes that truly changed come first, then the ones that did not.</p>
+      <div class="sub">
+        <div>
+          <h3>Where the p-values land</h3>
+          <div class="hist" id="hist"></div>
+          <div class="hax"><span>0</span><span>p-value</span><span>1</span></div>
+        </div>
+        <div>
+          <h3>How to read this</h3>
+          <p>Genes with no change (grey) give p-values spread evenly from 0 to 1, a flat floor. Real changes (green) pile up near 0. Any threshold you set also catches a slice of that flat floor, and that slice is your false alarms.</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="ctl" aria-label="Controls">
+      <label for="rn"><span class="row">Genes tested <b id="vn"></b></span></label>
+      <input type="range" id="rn" min="20" max="2000" step="20">
+      <label for="rt"><span class="row">Genes that truly changed <b id="vt"></b></span></label>
+      <input type="range" id="rt" min="0" max="30" step="1">
+      <label for="re"><span class="row">Strength of real changes <b id="ve"></b></span></label>
+      <input type="range" id="re" min="1" max="5" step="0.5">
+      <label for="ra"><span class="row">Significance cutoff <b id="va"></b></span></label>
+      <input type="range" id="ra" min="0" max="4" step="1">
+      <label>Correction for many tests</label>
+      <div class="seg" id="corr" role="group" aria-label="Correction method">
+        <button type="button" data-c="none">None</button>
+        <button type="button" data-c="bonf">Bonferroni</button>
+        <button type="button" data-c="bh">FDR (BH)</button>
+      </div>
+      <p class="hint" style="margin-top:6px" id="chint"></p>
+      <div class="btns">
+        <button class="pri" id="again" type="button">Run a new experiment</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="band" aria-label="The fixes">
+  <div class="wrap">
+    <h2>Two ways to fix it</h2>
+    <p>Both fixes make the cutoff stricter when you run more tests. They differ in what they promise.</p>
+    <div class="steps">
+      <div class="step"><h3>The problem</h3><p>With a 0.05 cutoff and no correction, about 5% of the genes that did not change will still be called significant. Test 20,000 genes and that is around 1,000 false leads.</p></div>
+      <div class="step"><h3>Bonferroni: be very strict</h3><p>Divide the cutoff by the number of tests. With 1,000 genes, a gene needs p below 0.00005. False alarms almost vanish, but many real, weaker changes are missed too.</p></div>
+      <div class="step"><h3>FDR (Benjamini-Hochberg): control the mix</h3><p>Instead of banning every false alarm, keep them to about 5% of your list of hits. It finds far more real changes. This is the "padj" column in DESeq2 and edgeR results.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band try" aria-label="Now try it">
+  <div class="wrap">
+    <h2>Now try it</h2>
+    <div class="qs">
+      <div class="q"><h3>Nothing is going on</h3><p>Set "Genes that truly changed" to 0% and correction to None. Guess first: out of 1,000 genes, how many will be called significant?</p>
+        <details><summary>Show answer</summary><p>About 50, which is 5% of 1,000, and every single one is a false alarm. Press "Run a new experiment" a few times: the number moves around 50 but never reaches zero. Switch on either correction and it drops to almost nothing.</p></details></div>
+      <div class="q"><h3>The price of strictness</h3><p>Keep the default settings (strength 3). Switch between Bonferroni and FDR, and compare how many of the 100 real changes each one finds.</p>
+        <details><summary>Show answer</summary><p>Bonferroni finds only about 10 of them, because its cutoff is so tiny. FDR finds about five times as many, and its list still has only a handful of false alarms. That trade-off is why genomics studies usually report FDR. Try strength 2 as well: when real changes are weak, every method struggles, and no correction can rescue an underpowered experiment.</p></details></div>
+      <div class="q"><h3>More genes, more trouble</h3><p>With no correction, drag "Genes tested" from 200 up to 2,000. What happens to the number of false alarms? Does a bigger list of hits make you more confident?</p>
+        <details><summary>Show answer</summary><p>False alarms grow in step with the number of genes tested, about 5% of the unchanged ones: roughly 10 at 200 genes and 90 at 2,000. The list of hits gets longer, but about a third of it is still noise, so a longer list is not a more trustworthy one. That is why a raw p-value alone is not enough.</p></details></div>
+    </div>
+    <p class="note">The simulation draws each unchanged gene's p-value at random between 0 and 1, and each truly changed gene's from a shifted normal distribution (the "strength" is the shift in standard deviations), then applies a two-sided test. Real data is messier, but the pattern is the same.</p>
+  </div>
+</section>
+</main>
+<section class="band bnx-next" aria-label="Keep learning"><div class="wrap"><h2>Keep learning</h2><ul><li><a href="stats-essentials.html">Lesson: Statistics essentials →</a></li><li><a href="multiple-testing.html">Lesson: Multiple testing, FWER and FDR →</a></li><li><a href="explainers.html">More interactive explainers →</a></li></ul></div></section>
+<footer class="bnx-foot"><p>&copy; 2026 BioNexus Hub. Content licensed under <a href="license.html">CC BY-NC-ND 4.0</a>. <a href="privacy.html">Privacy</a></p></footer>
+
+
+<script>
+{
+const AL=[0.001,0.01,0.05,0.1,0.2];
+const D={n:1000,t:10,e:3,a:2,c:'none'};
+const st={...D,seed:12345};
+const $=id=>document.getElementById(id);
+const ui={rn:$('rn'),rt:$('rt'),re:$('re'),ra:$('ra')};
+const fmt=x=>x.toLocaleString('en-US');
+
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647;}
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496735)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y;}
+const pTwo=z=>Math.max(1e-300,1-erf(Math.abs(z)/Math.SQRT2));
+
+let genes=[];
+function simulate(){
+  const r=rng(st.seed),n=st.n,k=Math.round(n*st.t/100);
+  genes=[];
+  for(let i=0;i<n;i++){
+    const real=i<k;let p;
+    if(real){const u1=Math.max(r(),1e-12),u2=r();const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)+st.e;p=pTwo(z);}
+    else p=r();
+    genes.push({real,p});
+  }
+}
+function call(){
+  const a=AL[st.a],n=genes.length;
+  if(st.c==='none')return genes.map(g=>g.p<=a);
+  if(st.c==='bonf')return genes.map(g=>g.p<=a/n);
+  const idx=genes.map((g,i)=>i).sort((x,y)=>genes[x].p-genes[y].p);
+  let kmax=-1;idx.forEach((gi,r)=>{if(genes[gi].p<=(r+1)/n*a)kmax=r;});
+  const out=new Array(n).fill(false);for(let r=0;r<=kmax;r++)out[idx[r]]=true;return out;
+}
+
+const svg=$('dots');
+let last=null;
+function drawDots(){
+  if(!last)return;
+  const W=svg.clientWidth,H=svg.clientHeight,n=genes.length;
+  if(!W||!H)return;
+  let cell=Math.sqrt(W*H/n);let cols=Math.max(1,Math.floor(W/cell));let rows=Math.ceil(n/cols);
+  while(rows*cell>H){cell*=0.97;cols=Math.max(1,Math.floor(W/cell));rows=Math.ceil(n/cols);}
+  const ox=(W-cols*cell)/2,oy=(H-rows*cell)/2,s=Math.max(2,cell*0.78),rad=s*0.28;
+  let h='';
+  genes.forEach((g,i)=>{
+    const x=ox+(i%cols)*cell+(cell-s)/2,y=oy+Math.floor(i/cols)*cell+(cell-s)/2,hit=last[i];
+    if(g.real&&hit)h+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" rx="${rad.toFixed(1)}" fill="var(--green)"/>`;
+    else if(g.real){const w=Math.max(1,s*0.16);h+=`<rect x="${(x+w/2).toFixed(1)}" y="${(y+w/2).toFixed(1)}" width="${(s-w).toFixed(1)}" height="${(s-w).toFixed(1)}" rx="${rad.toFixed(1)}" fill="none" stroke="var(--green)" stroke-width="${w.toFixed(1)}"/>`;}
+    else h+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" rx="${rad.toFixed(1)}" fill="${hit?'var(--purple)':'var(--quiet)'}"/>`;
+  });
+  svg.innerHTML=h;
+}
+const dotsObs=new ResizeObserver(drawDots);dotsObs.observe(svg);
+
+function render(){
+  const a=AL[st.a],n=st.n,k=Math.round(n*st.t/100);
+  $('vn').textContent=fmt(n);$('vt').textContent=st.t+'% ('+fmt(k)+')';$('ve').textContent=st.e<=1.5?'weak':st.e>=4?'strong':'medium';
+  $('ve').textContent+=' ('+st.e+')';$('va').textContent='p < '+a;
+  document.querySelectorAll('#corr button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===st.c)));
+  $('chint').textContent=st.c==='none'?'Each gene is judged on its own p-value.':st.c==='bonf'?'Cutoff becomes '+a+' / '+fmt(n)+' = '+(a/n).toPrecision(2)+'.':'Hits are chosen so that about '+(a*100)+'% of the list is expected to be false.';
+  last=call();
+  let tp=0,fp=0;genes.forEach((g,i)=>{if(last[i]){if(g.real)tp++;else fp++;}});
+  const hits=tp+fp,share=hits?Math.round(fp/hits*100):0;
+  $('headline').textContent=hits===0?'Nothing was called significant':fp===0?'Every hit is a real change':`${share}% of your “significant” genes are false alarms`;
+  $('figs').innerHTML=
+    `<div class="fg b"><b>${fmt(hits)}</b><span>${hits===1?'gene':'genes'} called significant</span></div>`+
+    `<div class="fg p"><b>${fmt(fp)}</b><span>of them false alarms</span></div>`+
+    `<div class="fg g"><b>${fmt(tp)} of ${fmt(k)}</b><span>real changes found</span></div>`;
+  drawDots();
+  // histogram
+  const B=20,nb=new Array(B).fill(0),tb=new Array(B).fill(0);
+  genes.forEach(g=>{const b=Math.min(B-1,Math.floor(g.p*B));if(g.real)tb[b]++;else nb[b]++;});
+  const mx=Math.max(1,...nb.map((v,i)=>v+tb[i]));
+  $('hist').innerHTML=nb.map((v,i)=>`<div title="p ${(i/B).toFixed(2)} to ${((i+1)/B).toFixed(2)}: ${v+tb[i]} genes"><i style="height:${(v/mx*100).toFixed(1)}%"></i><i class="t" style="height:${(tb[i]/mx*100).toFixed(1)}%"></i></div>`).join('');
+}
+
+function sync(){ui.rn.value=st.n;ui.rt.value=st.t;ui.re.value=st.e;ui.ra.value=st.a;}
+ui.rn.addEventListener('input',()=>{st.n=+ui.rn.value;simulate();render();});
+ui.rt.addEventListener('input',()=>{st.t=+ui.rt.value;simulate();render();});
+ui.re.addEventListener('input',()=>{st.e=+ui.re.value;simulate();render();});
+ui.ra.addEventListener('input',()=>{st.a=+ui.ra.value;render();});
+$('corr').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;st.c=b.dataset.c;render();});
+$('again').addEventListener('click',()=>{st.seed=Math.floor(Math.random()*2e9)+1;simulate();render();});
+$('reset').addEventListener('click',()=>{Object.assign(st,D,{seed:12345});sync();simulate();render();});
+
+// dice strip for the analogy
+const dr=rng(777);let dh='';for(let i=0;i<40;i++){const v=1+Math.floor(dr()*20);dh+=`<span class="${v===20?'hit':''}">${v}</span>`;}
+$('dice').innerHTML=dh;
+
+sync();simulate();render();
+}
+</script>
+<script src="reactions.js" defer></script>
+</body>
+</html>
