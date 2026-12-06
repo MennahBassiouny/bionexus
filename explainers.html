@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="author" content="BioNexus Hub">
+    <link rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">
+    <link rel="canonical" href="https://bionexushub.com/explainers.html">
+    <meta http-equiv="Cache-Control" content="no-cache, must-revalidate, max-age=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive explainers that make hard bioinformatics concepts simple: move the sliders and watch the idea happen.">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="BioNexus Hub">
+    <meta property="og:title" content="Interactive Explainers | BioNexus Hub">
+    <meta property="og:description" content="Hard bioinformatics concepts made simple. Move things, watch the idea happen.">
+    <meta property="og:url" content="https://bionexushub.com/explainers.html">
+    <meta property="og:image" content="https://bionexushub.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Interactive Explainers | BioNexus Hub">
+    <meta name="twitter:description" content="Hard bioinformatics concepts made simple. Move things, watch the idea happen.">
+    <meta name="twitter:image" content="https://bionexushub.com/og-image.jpg">
+    <title>Interactive Explainers - BioNexus Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Work+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="base.css">
+    <style>
+
+        .cta-nav { background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple)); color: white !important; padding: 10px 24px; border-radius: 6px; font-weight: 600; transition: all 0.3s ease; }
+
+        .page-header { padding: 64px 0 40px; background: linear-gradient(135deg, var(--soft-white) 0%, #e0e7ff 100%); }
+        .page-header h1 { font-family: 'Crimson Pro', serif; font-size: 3rem; font-weight: 700; color: var(--deep-navy); margin-bottom: 14px; }
+        .page-header p { font-size: 1.2rem; color: var(--text-gray); max-width: 780px; }
+
+        main { flex: 1; padding: 48px 0 80px; }
+
+        .how { background: white; border: 1px solid rgba(91,156,248,0.2); border-left: 4px solid var(--primary-purple); border-radius: 12px; padding: 22px 26px; margin: 0 0 36px; max-width: 1280px; }
+        .how h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--primary-purple); margin-bottom: 8px; }
+        .how p { color: var(--text-gray); font-size: 1rem; margin: 0; }
+
+        .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
+        .mc-card { display: flex; flex-direction: column; background: white; border: 1px solid rgba(91,156,248,0.2); border-radius: 14px; padding: 26px 28px; transition: all 0.3s ease; }
+        .mc-card.live { border-left: 5px solid var(--primary-purple); }
+        .mc-card.soon { border-left: 5px solid rgba(100,116,139,0.4); opacity: 0.92; }
+        .mc-card:hover { transform: translateY(-4px); box-shadow: 0 10px 26px rgba(91,156,248,0.15); }
+        .mc-meta { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; color: var(--primary-purple); margin-bottom: 8px; }
+        .mc-card.soon .mc-meta { color: var(--text-gray); }
+        .mc-card h3 { font-family: 'Crimson Pro', serif; font-size: 1.5rem; color: var(--deep-navy); margin-bottom: 10px; }
+        .mc-card p { color: var(--text-gray); font-size: 1rem; margin-bottom: 18px; flex: 1; }
+        .pill { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 3px 11px; border-radius: 20px; vertical-align: middle; }
+        .pill.live { background: rgba(16,185,129,0.14); color: #047857; }
+        .pill.soon { background: rgba(100,116,139,0.14); color: var(--text-gray); }
+        .mc-btn { align-self: flex-start; background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple)); color: white; padding: 11px 22px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 0.95rem; transition: transform 0.3s ease; }
+        .mc-btn:hover { transform: translateY(-2px); }
+        .mc-soon-label { align-self: flex-start; color: var(--text-gray); font-weight: 600; font-size: 0.95rem; }
+
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            nav ul { display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; flex-direction: column; padding: 20px; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1); }
+            nav ul.active { display: flex; }
+            .logo-img { height: 40px; }
+            .page-header h1 { font-size: 2.2rem; }
+        }
+    </style>
+<style>.skip-link{position:absolute;left:-9999px;top:0;}.skip-link:focus{left:12px;top:12px;z-index:10000;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none;}</style>
+    <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo-container">
+                <img src="fulllogo.jpg" alt="BioNexus Hub" class="logo-img">
+            </a>
+            <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+            <nav>
+                <ul id="nav-menu">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About</a></li>
+                    <li><a href="learn.html">Learn</a></li>
+                    <li><a href="minicourses.html">Mini-courses</a></li>
+                    <li><a href="resources.html">Resources</a></li>
+                    <li><a href="glossary.html">Glossary</a></li>
+                    <li><a href="faq.html">Help</a></li>
+                    <li><a href="contact.html" class="cta-nav">Contact</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="page-header">
+        <div class="container">
+            <h1>Interactive explainers</h1>
+            <p>Hard concepts, made simple. Each explainer starts with a plain-language hook and an everyday analogy, then lets you move things and watch the idea happen, and ends with a few "now try it" questions. No code and nothing to install.</p>
+        </div>
+    </div>
+
+    <main id="main">
+        <div class="container">
+
+            <div class="mc-grid">
+
+                <div class="mc-card live">
+                    <div class="mc-meta">Sequence analysis · ~10 min</div>
+                    <h3>Sequence Alignment <span class="pill live">New</span></h3>
+                    <p>How does a computer line up two DNA sequences when letters can go missing? Set the scores for a match, a mismatch and a gap, and watch the alignment and its scoring grid update. Tap any box in the grid to see how its number was worked out.</p>
+                    <a class="mc-btn" href="explain-sequence-alignment.html">Open the explainer →</a>
+                </div>
+
+                <div class="mc-card live">
+                    <div class="mc-meta">Statistics · ~10 min</div>
+                    <h3>P-values and Multiple Testing <span class="pill live">New</span></h3>
+                    <p>Why does testing 1,000 genes fool you? Run a simulated experiment, watch false alarms pile up at p &lt; 0.05, then fix them with Bonferroni or FDR, the "padj" behind DESeq2 results.</p>
+                    <a class="mc-btn" href="explain-p-values.html">Open the explainer →</a>
+                </div>
+
+                <div class="mc-card live">
+                    <div class="mc-meta">Transcriptomics · ~10 min</div>
+                    <h3>PCA <span class="pill live">New</span></h3>
+                    <p>How does PCA squash 20,000 genes onto one flat plot? Turn a line through two genes, then rotate a 3D cloud of samples, and see how PCA picks the view that shows the most.</p>
+                    <a class="mc-btn" href="explain-pca.html">Open the explainer →</a>
+                </div>
+
+            </div>
+            <p style="text-align:center; color:#64748b; margin:36px auto 0; max-width:640px;">Want the full story behind a concept? Each explainer links to the lessons and mini-courses that go deeper. More explainers are on the way.</p>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 BioNexus Hub. Content licensed under <a href="license.html" style="color:inherit; text-decoration:underline;">CC BY-NC-ND 4.0</a>. <a href="privacy.html" style="color:inherit; text-decoration:underline;">Privacy</a></p>
+        </div>
+    </footer>
+
+    <script>
+        function toggleMenu() { document.getElementById('nav-menu').classList.toggle('active'); }
+    </script>
+    <script src="reactions.js" defer></script>
+</body>
+</html>

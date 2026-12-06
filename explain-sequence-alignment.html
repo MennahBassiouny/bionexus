@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Line up two DNA sequences yourself: change the match, mismatch and gap scores and watch the alignment and scoring grid update.">
+<meta name="author" content="BioNexus Hub">
+<link rel="canonical" href="https://bionexushub.com/explain-sequence-alignment.html">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BioNexus Hub">
+<meta property="og:title" content="Sequence Alignment, Explained | BioNexus Hub">
+<meta property="og:description" content="Line up two DNA sequences yourself: change the match, mismatch and gap scores and watch the alignment and scoring grid update.">
+<meta property="og:url" content="https://bionexushub.com/explain-sequence-alignment.html">
+<meta property="og:image" content="https://bionexushub.com/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sequence Alignment, Explained | BioNexus Hub">
+<meta name="twitter:description" content="Line up two DNA sequences yourself: change the match, mismatch and gap scores and watch the alignment and scoring grid update.">
+<meta name="twitter:image" content="https://bionexushub.com/og-image.jpg">
+
+<title>Sequence Alignment, Explained - BioNexus Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: friendly, clear, no jargon until it is earned
+   IDEA a lab bench worksheet: two strands lined up letter by letter, with the scoring grid that decides how
+   PICTURE the live alignment drawn large as paired letter tiles, over the filled scoring grid with its winning path
+   COLOUR BioNexus navy ground band, white work surface, blue for scores, green for matches, purple for mismatches
+   TYPE Space Grotesk display + Inter text + JetBrains Mono for bases
+   LAYOUT laptop: navy hook band, then picture (alignment + grid) right with controls left; phone: title, picture, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1120);--ink:light-dark(#0f172a,#e5ecf7);--soft:light-dark(#475569,#9fb0c8);--panel:light-dark(#f2f6fd,#131c31);--line:light-dark(#d5deec,#26324d);--blue:#5b9cf8;--purple:#a855f7;--green:#10b981;--navy:#0f172a;--gap:light-dark(#94a3b8,#64748b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--navy);color:#e8eefb}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#c3cfe4;font-size:17px}
+.hero h1{margin-bottom:14px;color:#fff}
+.analogy{background:#18223a;border:1px solid #2b3a5c;border-radius:14px;padding:18px 20px}
+.analogy h3{color:#fff}
+.analogy p{font-size:15px;margin-bottom:10px}
+.word{display:flex;gap:4px;margin:6px 0}
+.word span{width:34px;height:38px;display:grid;place-items:center;border-radius:7px;font:700 18px "JetBrains Mono",monospace;background:#22304f;color:#fff}
+.word span.m{background:var(--green);color:#04261b}
+.word span.g{background:transparent;border:2px dashed #7d8fb3;color:#7d8fb3}
+.stage .wrap{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);grid-template-areas:"ctl pic";gap:clamp(20px,3vw,40px);align-items:start}
+.pic{grid-area:pic}
+.ctl{grid-area:ctl;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:12px}
+.ctl label{display:block;font-weight:600;font-size:14px;margin:14px 0 4px}
+.ctl label:first-of-type{margin-top:0}
+.ctl input[type=text]{width:100%;font:600 16px "JetBrains Mono",monospace;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-transform:uppercase;letter-spacing:.08em}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row b{font:700 16px "JetBrains Mono",monospace;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,td:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#06142e}
+.aln{display:flex;flex-wrap:wrap;gap:6px 4px;margin:6px 0 10px}
+.col{display:grid;grid-template-rows:42px 18px 42px;width:40px;text-align:center}
+.col span{display:grid;place-items:center;border-radius:8px;font:700 20px "JetBrains Mono",monospace}
+.col i{font-style:normal;font:700 14px "JetBrains Mono",monospace;color:var(--soft);line-height:18px}
+.col.m span{background:var(--green);color:#04261b}
+.col.x span{background:var(--purple);color:#fff}
+.col.g span{background:var(--panel);border:2px solid var(--line)}
+.col.g span.gp{background:transparent;border:2px dashed var(--gap);color:var(--gap)}
+.tally{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;font-size:15px;margin-bottom:22px}
+.tally .tot{font:700 clamp(28px,4vw,40px) "Space Grotesk",sans-serif;color:var(--blue)}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.scroll{overflow-x:auto;padding-bottom:6px}
+table.grid{border-collapse:separate;border-spacing:3px;font:600 15px "JetBrains Mono",monospace}
+.grid th{width:40px;height:30px;color:var(--soft);font-weight:700}
+.grid td{width:44px;height:44px;text-align:center;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;border:2px solid transparent;transition:background .2s}
+.grid td.path{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.grid td.sel{outline:3px solid var(--purple);outline-offset:1px}
+.grid td.src{border-style:dashed;border-color:var(--purple)}
+.grid td.blank{color:transparent}
+.explain{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+.explain p{margin:0 0 6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px;margin-top:8px}
+.opt{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg)}
+.opt.win{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.opt b{display:block;font-size:13px;color:var(--soft);font-weight:600}
+.opt code{font:600 15px "JetBrains Mono",monospace;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{border-top:3px solid var(--blue);padding-top:12px}
+.step:nth-child(2){border-color:var(--purple)}
+.step:nth-child(3){border-color:var(--green)}
+.try{background:var(--panel)}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.q{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q p{font-size:15px}
+summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:32px}
+details p{margin-top:8px}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+@media(max-width:900px){.stage .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"pic" "ctl"}.ctl{position:static}.steps,.qs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.col{width:32px;grid-template-rows:36px 16px 36px}.col span{font-size:17px}.grid td{width:36px;height:36px;font-size:13px}.grid th{width:30px}}
+@media(prefers-reduced-motion:reduce){.grid td{transition:none}}
+</style>
+<style>
+.bnx-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px max(5vw,16px)}
+.bnx-bar .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bnx-bar img{height:34px;display:block}
+.bnx-bar nav{display:flex;gap:6px 18px;flex-wrap:wrap}
+.bnx-bar nav a{color:#0f172a;text-decoration:none;font:600 15px Inter,system-ui,sans-serif;padding:8px 0}
+.bnx-bar nav a:hover{color:#5b9cf8}
+.bnx-next{background:var(--bg)}
+.bnx-next ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px}
+.bnx-next a{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600}
+.bnx-next a:hover{border-color:var(--blue)}
+.bnx-foot{background:#0f172a;color:#c3cfe4;text-align:center;padding:24px 16px;font-size:14px}
+.bnx-foot a{color:inherit}
+</style>
+</head>
+<body>
+<div class="bnx-bar"><div class="in"><a href="index.html"><img src="fulllogo.jpg" alt="BioNexus Hub"></a><nav aria-label="Site"><a href="explainers.html">All explainers</a><a href="learn.html">Learn</a><a href="minicourses.html">Mini-courses</a><a href="glossary.html">Glossary</a></nav></div></div>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>How a computer lines up two DNA sequences</h1>
+      <p>When a lab sequences a gene from a patient, the first question is usually: how is this different from the normal version? To answer that, software has to line the two sequences up, letter by letter. It sounds easy until you remember that DNA can gain or lose letters, so the right place for each letter is not obvious.</p>
+      <p>Sequence alignment is how the computer finds the best lining up. Below you can change the rules and watch it decide.</p>
+    </div>
+    <div class="analogy" aria-label="Analogy">
+      <h3>Think of a spelling checker</h3>
+      <p>Compare <b>COLOUR</b> (British) with <b>COLOR</b> (American). Slide them side by side and five letters agree, but only if you leave a hole where the U is missing:</p>
+      <div class="word" aria-hidden="true"><span class="m">C</span><span class="m">O</span><span class="m">L</span><span class="m">O</span><span>U</span><span class="m">R</span></div>
+      <div class="word" aria-hidden="true"><span class="m">C</span><span class="m">O</span><span class="m">L</span><span class="m">O</span><span class="g">-</span><span class="m">R</span></div>
+      <p>That hole is called a <b>gap</b>. An aligner does the same thing with A, C, G and T: it rewards letters that agree, penalises letters that disagree, and charges a cost for every gap.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band stage" aria-label="Interactive alignment">
+  <div class="wrap">
+    <div class="pic">
+      <h2>The best alignment under your rules</h2>
+      <div class="aln" id="aln" aria-live="polite"></div>
+      <div class="tally" id="tally"></div>
+      <h3>The scoring grid behind it</h3>
+      <p class="hint" style="margin-bottom:8px">Each box holds the best possible score for lining up the letters before it. The green path is the winning route from the top left to the bottom right. Tap any box to see how its number was worked out.</p>
+      <div class="scroll"><table class="grid" id="grid"></table></div>
+      <div class="explain" id="explain" aria-live="polite"></div>
+    </div>
+
+    <aside class="ctl" aria-label="Controls">
+      <label for="sa">Sequence 1 (across the top)</label>
+      <input type="text" id="sa" maxlength="12" autocomplete="off" spellcheck="false">
+      <label for="sb">Sequence 2 (down the side)</label>
+      <input type="text" id="sb" maxlength="12" autocomplete="off" spellcheck="false">
+      <p class="hint">Letters A, C, G, T only, up to 12 each.</p>
+
+      <label for="rm"><span class="row">Reward for a match <b id="vm"></b></span></label>
+      <input type="range" id="rm" min="0" max="5" step="1">
+      <label for="rx"><span class="row">Penalty for a mismatch <b id="vx"></b></span></label>
+      <input type="range" id="rx" min="-5" max="0" step="1">
+      <label for="rg"><span class="row">Penalty for a gap <b id="vg"></b></span></label>
+      <input type="range" id="rg" min="-5" max="0" step="1">
+
+      <label>Try an example</label>
+      <div class="btns" id="presets"></div>
+      <div class="btns">
+        <button class="pri" id="fill" type="button">Watch the grid fill</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="band" aria-label="How it works">
+  <div class="wrap">
+    <h2>The trick in three steps</h2>
+    <p>Trying every possible lining up would take forever, even for short genes. The grid avoids that by solving small pieces first and reusing them.</p>
+    <div class="steps">
+      <div class="step"><h3>1. Start with gaps</h3><p>The first row and column are what you get if one sequence is lined up against nothing: just gap after gap, so the score drops by the gap penalty each step.</p></div>
+      <div class="step"><h3>2. Every box picks the best of three</h3><p>Coming diagonally means pairing two letters (add the match reward or mismatch penalty). Coming from above or the left means putting a gap in one sequence (add the gap penalty). The box keeps the highest.</p></div>
+      <div class="step"><h3>3. Walk back from the corner</h3><p>The bottom right box is the best total score. Following the choices backwards to the top left spells out the alignment: diagonal steps pair letters, sideways or downward steps are gaps.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band try" aria-label="Now try it">
+  <div class="wrap">
+    <h2>Now try it</h2>
+    <div class="qs">
+      <div class="q"><h3>Make gaps free</h3><p>Drag the gap penalty to 0. Before you look, guess: will the alignment get more gaps or fewer? Why?</p>
+        <details><summary>Show answer</summary><p>Many more. If a gap costs nothing, the aligner can dodge every mismatch by sliding letters apart, so mismatched pairs turn into pairs of gaps. Real tools always charge for gaps so the alignment stays meaningful.</p></details></div>
+      <div class="q"><h3>Find the extra letter</h3><p>Load the "One extra base" example. Sequence 2 has one more letter than sequence 1. Where does the gap land, and how many matches do you get?</p>
+        <details><summary>Show answer</summary><p>One gap goes opposite one of the two T's in the middle, and all eight other letters match. Since both T's are identical, either spot gives the same score: a real tool has to pick one, which is why variant callers report insertions in a standard position.</p></details></div>
+      <div class="q"><h3>Mismatch or gap?</h3><p>With the "Classic" example, set the mismatch penalty to -5 and the gap penalty to -1. What does the aligner do with letters that disagree?</p>
+        <details><summary>Show answer</summary><p>It stops pairing them. Two gaps cost -2, which beats one mismatch at -5, so disagreeing letters get pushed apart. Choosing these numbers is a real decision in bioinformatics, and tools like BLAST use carefully tested values.</p></details></div>
+    </div>
+    <p class="note">What you just used is global alignment, the Needleman-Wunsch method (1970). Local alignment (Smith-Waterman), the idea behind BLAST searches, uses the same grid with one change: a box is never allowed to drop below zero, so the best matching stretch can start anywhere.</p>
+  </div>
+</section>
+</main>
+<section class="band bnx-next" aria-label="Keep learning"><div class="wrap"><h2>Keep learning</h2><ul><li><a href="blast-alignment.html">Mini-course: Sequence Alignment &amp; BLAST →</a></li><li><a href="blast-alignment-advanced.html">Mini-course Level 2: affine gaps, E-values and remote homology →</a></li><li><a href="explainers.html">More interactive explainers →</a></li></ul></div></section>
+<footer class="bnx-foot"><p>&copy; 2026 BioNexus Hub. Content licensed under <a href="license.html">CC BY-NC-ND 4.0</a>. <a href="privacy.html">Privacy</a></p></footer>
+
+
+<script>
+{
+const P=[
+  {n:'Classic',a:'GAATTCAGT',b:'GGATCGA'},
+  {n:'One extra base',a:'ACGTACGT',b:'ACGTTACGT'},
+  {n:'Same gene',a:'ATGGCCTA',b:'ATGGCCTA'},
+  {n:'Unrelated',a:'AAAAAA',b:'CGCGTC'}
+];
+const D={a:'GAATTCAGT',b:'GGATCGA',m:1,x:-1,g:-2};
+const st={...D,sel:null,reveal:Infinity};
+const $=id=>document.getElementById(id);
+const ui={sa:$('sa'),sb:$('sb'),rm:$('rm'),rx:$('rx'),rg:$('rg')};
+let timer=null;
+const sgn=v=>v>0?'+'+v:String(v);
+const clean=s=>s.toUpperCase().replace(/[^ACGT]/g,'').slice(0,12);
+
+function solve(){
+  const A=st.a,B=st.b,n=A.length,M=B.length;
+  const S=[],T=[];
+  for(let i=0;i<=M;i++){S.push(new Array(n+1).fill(0));T.push(new Array(n+1).fill(''));}
+  for(let j=1;j<=n;j++){S[0][j]=j*st.g;T[0][j]='L';}
+  for(let i=1;i<=M;i++){S[i][0]=i*st.g;T[i][0]='U';}
+  for(let i=1;i<=M;i++)for(let j=1;j<=n;j++){
+    const d=S[i-1][j-1]+(A[j-1]===B[i-1]?st.m:st.x),u=S[i-1][j]+st.g,l=S[i][j-1]+st.g;
+    const best=Math.max(d,u,l);S[i][j]=best;T[i][j]=d===best?'D':u===best?'U':'L';
+  }
+  const path=new Set(['0,0']),cols=[];
+  let i=M,j=n;
+  while(i>0||j>0){
+    path.add(i+','+j);
+    const t=T[i][j];
+    if(t==='D'){cols.unshift([A[j-1],B[i-1]]);i--;j--;}
+    else if(t==='U'){cols.unshift(['-',B[i-1]]);i--;}
+    else{cols.unshift([A[j-1],'-']);j--;}
+  }
+  return {S,T,path,cols,n,M};
+}
+
+function render(){
+  const r=solve(),{S,path,cols,n,M}=r;
+  $('vm').textContent=sgn(st.m);$('vx').textContent=sgn(st.x);$('vg').textContent=sgn(st.g);
+  const full=st.reveal>=(n+1)*(M+1);
+  // alignment tiles
+  let cm=0,cx=0,cg=0;
+  $('aln').innerHTML=full?cols.map(([t,b])=>{
+    const k=t==='-'||b==='-'?'g':t===b?'m':'x';
+    if(k==='m')cm++;else if(k==='x')cx++;else cg++;
+    const sym=k==='m'?'|':k==='x'?'x':'';
+    return `<div class="col ${k}"><span class="${t==='-'?'gp':''}">${t}</span><i>${sym}</i><span class="${b==='-'?'gp':''}">${b}</span></div>`;
+  }).join(''):'<p class="hint">Filling the grid...</p>';
+  const tot=S[M][n];
+  $('tally').innerHTML=full?`<span><i class="key" style="background:var(--green)"></i>${cm} match${cm===1?'':'es'} × ${sgn(st.m)}</span>`+
+    `<span><i class="key" style="background:var(--purple)"></i>${cx} mismatch${cx===1?'':'es'} × ${sgn(st.x)}</span>`+
+    `<span><i class="key" style="border:2px dashed var(--gap)"></i>${cg} gap${cg===1?'':'s'} × ${sgn(st.g)}</span>`+
+    `<span>=</span><span class="tot">${tot}</span><span class="hint">the same number as the bottom right box</span>`:'';
+  // grid
+  let mn=Infinity,mx=-Infinity;
+  S.forEach(row=>row.forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v);}));
+  const sel=st.sel&&st.sel[0]<=M&&st.sel[1]<=n?st.sel:[M,n];
+  const src=new Set();
+  if(full){const[i,j]=sel;if(i>0&&j>0)src.add((i-1)+','+(j-1));if(i>0)src.add((i-1)+','+j);if(j>0)src.add(i+','+(j-1));}
+  let h='<thead><tr><th></th><th>-</th>'+[...st.a].map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>';
+  for(let i=0;i<=M;i++){
+    h+=`<tr><th>${i?st.b[i-1]:'-'}</th>`;
+    for(let j=0;j<=n;j++){
+      const idx=i*(n+1)+j,v=S[i][j],shown=idx<st.reveal;
+      const t=mx===mn?.5:(v-mn)/(mx-mn);
+      const k=[full&&path.has(i+','+j)?'path':'',full&&sel[0]===i&&sel[1]===j?'sel':'',full&&src.has(i+','+j)?'src':'',shown?'':'blank'].join(' ');
+      h+=`<td class="${k}" tabindex="0" data-i="${i}" data-j="${j}" style="background:color-mix(in srgb,var(--blue) ${shown?Math.round(8+t*52):0}%,var(--panel))" aria-label="Row ${i}, column ${j}, score ${v}">${v}</td>`;
+    }
+    h+='</tr>';
+  }
+  $('grid').innerHTML=h+'</tbody>';
+  explain(r,sel,full);
+}
+
+function explain(r,[i,j],full){
+  const e=$('explain'),{S}=r;
+  if(!full){e.innerHTML='<p>Watch each box take the best of its three neighbours, row by row.</p>';return;}
+  if(i===0&&j===0){e.innerHTML='<p><b>Top left box: 0.</b> Nothing has been lined up yet, so the score starts at zero.</p>';return;}
+  if(i===0||j===0){
+    const k=i||j,seq=i?'sequence 2':'sequence 1';
+    e.innerHTML=`<p><b>Edge box: ${S[i][j]}.</b> The first ${k} letter${k>1?'s':''} of ${seq} lined up against nothing, so ${k} gap${k>1?'s':''} × ${sgn(st.g)} = ${S[i][j]}.</p>`;return;
+  }
+  const a=st.a[j-1],b=st.b[i-1],same=a===b,sc=same?st.m:st.x;
+  const o=[
+    {t:`Diagonal: pair ${a} with ${b} (${same?'match':'mismatch'})`,v:S[i-1][j-1]+sc,f:`${S[i-1][j-1]} ${sc<0?'-':'+'} ${Math.abs(sc)}`},
+    {t:`From above: gap in sequence 1`,v:S[i-1][j]+st.g,f:`${S[i-1][j]} ${st.g<0?'-':'+'} ${Math.abs(st.g)}`},
+    {t:`From the left: gap in sequence 2`,v:S[i][j-1]+st.g,f:`${S[i][j-1]} ${st.g<0?'-':'+'} ${Math.abs(st.g)}`}
+  ];
+  const best=Math.max(...o.map(x=>x.v));let won=false;
+  e.innerHTML=`<p><b>This box: ${S[i][j]}.</b> It compares letter ${a} (column) with letter ${b} (row) and keeps the best of three moves. The three boxes it looks at have dashed purple edges.</p><div class="opts">`+
+    o.map(x=>{const w=!won&&x.v===best;if(w)won=true;return `<div class="opt ${w?'win':''}"><b>${x.t}</b><code>${x.f} = ${x.v}</code>${w?' <b style="display:inline;color:var(--green)">best</b>':''}</div>`;}).join('')+'</div>';
+}
+
+function sync(){ui.sa.value=st.a;ui.sb.value=st.b;ui.rm.value=st.m;ui.rx.value=st.x;ui.rg.value=st.g;}
+function stopFill(){if(timer){clearInterval(timer);timer=null;}st.reveal=Infinity;}
+
+ui.sa.addEventListener('input',()=>{const v=clean(ui.sa.value);ui.sa.value=v;if(v){st.a=v;st.sel=null;stopFill();render();}});
+ui.sb.addEventListener('input',()=>{const v=clean(ui.sb.value);ui.sb.value=v;if(v){st.b=v;st.sel=null;stopFill();render();}});
+[['rm','m'],['rx','x'],['rg','g']].forEach(([id,k])=>ui[id].addEventListener('input',()=>{st[k]=+ui[id].value;stopFill();render();}));
+
+$('presets').innerHTML=P.map((p,k)=>`<button type="button" data-k="${k}">${p.n}</button>`).join('');
+$('presets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const p=P[+b.dataset.k];st.a=p.a;st.b=p.b;st.sel=null;stopFill();sync();render();});
+$('reset').addEventListener('click',()=>{Object.assign(st,D,{sel:null});stopFill();sync();render();});
+$('fill').addEventListener('click',()=>{
+  stopFill();
+  const total=(st.a.length+1)*(st.b.length+1);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){render();return;}
+  st.reveal=0;st.sel=null;render();
+  timer=setInterval(()=>{st.reveal++;if(st.reveal>=total){stopFill();}render();},Math.max(40,2400/total));
+});
+const pick=ev=>{const td=ev.target.closest('td');if(!td||st.reveal!==Infinity)return;st.sel=[+td.dataset.i,+td.dataset.j];render();const n=document.querySelector(`td[data-i="${st.sel[0]}"][data-j="${st.sel[1]}"]`);if(n)n.focus({preventScroll:true});};
+$('grid').addEventListener('click',pick);
+$('grid').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(ev);}});
+
+sync();render();
+}
+</script>
+<script src="reactions.js" defer></script>
+</body>
+</html>

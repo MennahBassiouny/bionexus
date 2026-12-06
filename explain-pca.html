@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Rotate a line and a 3D cloud of samples to see how PCA finds the directions where samples differ most.">
+<meta name="author" content="BioNexus Hub">
+<link rel="canonical" href="https://bionexushub.com/explain-pca.html">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BioNexus Hub">
+<meta property="og:title" content="PCA, Explained | BioNexus Hub">
+<meta property="og:description" content="Rotate a line and a 3D cloud of samples to see how PCA finds the directions where samples differ most.">
+<meta property="og:url" content="https://bionexushub.com/explain-pca.html">
+<meta property="og:image" content="https://bionexushub.com/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PCA, Explained | BioNexus Hub">
+<meta name="twitter:description" content="Rotate a line and a 3D cloud of samples to see how PCA finds the directions where samples differ most.">
+<meta name="twitter:image" content="https://bionexushub.com/og-image.jpg">
+
+<title>PCA, Explained - BioNexus Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: friendly, clear, no jargon until it is earned
+   IDEA a lamp and a shadow: PCA picks the angle where the shadow of your data shows the most
+   PICTURE a live scatter of samples with a rotating line, its 1D "shadow" strip, and a 3D cloud you can turn
+   COLOUR BioNexus navy hero band, white work surface, blue for control samples, purple for treated, green for the principal component
+   TYPE Space Grotesk display + Inter text + JetBrains Mono for numbers
+   LAYOUT laptop: navy hook band, then picture right with controls left; phone: title, picture, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1120);--ink:light-dark(#0f172a,#e5ecf7);--soft:light-dark(#475569,#9fb0c8);--panel:light-dark(#f2f6fd,#131c31);--line:light-dark(#d5deec,#26324d);--blue:#5b9cf8;--purple:#a855f7;--green:#10b981;--navy:#0f172a;--faint:light-dark(#c6d1e2,#34415f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--navy);color:#e8eefb}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#c3cfe4;font-size:17px}
+.hero h1{margin-bottom:14px;color:#fff}
+.analogy{background:#18223a;border:1px solid #2b3a5c;border-radius:14px;padding:18px 20px}
+.analogy h3{color:#fff}
+.analogy p{font-size:15px;margin-bottom:10px}
+.analogy svg{width:100%;height:auto;display:block;margin:4px 0 10px}
+.stage .wrap{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);grid-template-areas:"ctl pic";gap:clamp(20px,3vw,40px);align-items:start}
+.stage+.stage{padding-top:0}
+.pic{grid-area:pic}
+.ctl{grid-area:ctl;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:12px}
+.ctl label{display:block;font-weight:600;font-size:14px;margin:14px 0 4px}
+.ctl label:first-of-type{margin-top:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row b{font:700 16px "JetBrains Mono",monospace;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+button:focus-visible,input:focus-visible,summary:focus-visible,svg:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--green);border-color:var(--green);color:#04261b}
+.meter{margin:4px 0 14px}
+.meter .big{font:700 clamp(26px,3.4vw,36px)/1.1 "Space Grotesk",sans-serif;color:var(--green)}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--panel);border:1px solid var(--line);margin-top:8px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--green)}
+.bar b{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:6px}
+.key{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.fig{position:relative;height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.strip{position:relative;height:64px}
+.strip>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:500 13px Inter,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#cube{cursor:grab;touch-action:none}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.step{border-top:3px solid var(--blue);padding-top:12px}
+.step:nth-child(2){border-color:var(--purple)}
+.step:nth-child(3){border-color:var(--green)}
+.try{background:var(--panel)}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.q{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q p{font-size:15px}
+summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:32px}
+details p{margin-top:8px}
+.note{font-size:14px;color:var(--soft);margin-top:18px}
+@media(max-width:900px){.stage .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"pic" "ctl"}.ctl{position:static}.steps,.qs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:300px}}
+</style>
+<style>
+.bnx-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px max(5vw,16px)}
+.bnx-bar .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bnx-bar img{height:34px;display:block}
+.bnx-bar nav{display:flex;gap:6px 18px;flex-wrap:wrap}
+.bnx-bar nav a{color:#0f172a;text-decoration:none;font:600 15px Inter,system-ui,sans-serif;padding:8px 0}
+.bnx-bar nav a:hover{color:#5b9cf8}
+.bnx-next{background:var(--bg)}
+.bnx-next ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px}
+.bnx-next a{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600}
+.bnx-next a:hover{border-color:var(--blue)}
+.bnx-foot{background:#0f172a;color:#c3cfe4;text-align:center;padding:24px 16px;font-size:14px}
+.bnx-foot a{color:inherit}
+</style>
+</head>
+<body>
+<div class="bnx-bar"><div class="in"><a href="index.html"><img src="fulllogo.jpg" alt="BioNexus Hub"></a><nav aria-label="Site"><a href="explainers.html">All explainers</a><a href="learn.html">Learn</a><a href="minicourses.html">Mini-courses</a><a href="glossary.html">Glossary</a></nav></div></div>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>How PCA squashes 20,000 genes onto one flat plot</h1>
+      <p>An RNA-seq experiment measures about 20,000 genes in every sample. That is 20,000 numbers per sample, far too many to look at. Yet the first figure in almost every RNA-seq paper is a simple 2D plot where each dot is a sample, and you can see at a glance whether treated and control samples group apart.</p>
+      <p>That plot comes from <b>PCA</b> (principal component analysis). It finds the few directions in which your samples differ the most, and shows you just those. Below you can find those directions yourself.</p>
+    </div>
+    <div class="analogy" aria-label="Analogy">
+      <h3>Think of a shadow on the wall</h3>
+      <p>Shine a lamp on a rugby ball. From the side, its shadow is long and shows the ball's real shape. From the end, the shadow is a small circle and you learn almost nothing.</p>
+      <svg viewBox="0 0 360 120" aria-hidden="true">
+        <ellipse cx="90" cy="46" rx="62" ry="24" fill="#a855f7"/>
+        <ellipse cx="80" cy="40" rx="30" ry="8" fill="#c79bfa" opacity=".6"/>
+        <rect x="20" y="96" width="140" height="10" rx="5" fill="#5b9cf8"/>
+        <text x="90" y="88" text-anchor="middle" style="fill:#c3cfe4;stroke:none;font-size:12px">side view: long shadow</text>
+        <circle cx="270" cy="46" r="24" fill="#a855f7"/>
+        <circle cx="262" cy="40" r="9" fill="#c79bfa" opacity=".6"/>
+        <rect x="246" y="96" width="48" height="10" rx="5" fill="#5b9cf8"/>
+        <text x="270" y="88" text-anchor="middle" style="fill:#c3cfe4;stroke:none;font-size:12px">end view: tiny shadow</text>
+      </svg>
+      <p>PCA does the same with your samples: it turns the data until the shadow is as spread out as possible, because the spread is where the differences are.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band stage" aria-label="Part 1: two genes">
+  <div class="wrap">
+    <div class="pic">
+      <h2>Part 1: Find the best line through two genes</h2>
+      <div class="meter" aria-live="polite">
+        <div><span class="big" id="pct"></span> <span id="pctTxt"></span></div>
+        <div class="bar"><i id="barFill"></i><b id="barMax" title="Best possible: PC1"></b></div>
+      </div>
+      <div class="legend">
+        <span><i class="key" style="background:var(--blue)"></i>Control sample</span>
+        <span><i class="key" style="background:var(--purple)"></i>Treated sample</span>
+        <span><i class="key" style="background:var(--green);border-radius:2px"></i>Your line</span>
+      </div>
+      <div class="fig"><svg id="plot" role="img" aria-label="Scatter plot of samples by expression of gene A and gene B, with a rotating line"></svg></div>
+      <h3 style="margin-top:14px">The shadow on your line</h3>
+      <p class="hint">Every sample dropped onto the line becomes one number. This is what a one-number summary of the samples would show.</p>
+      <div class="strip"><svg id="shadow" role="img" aria-label="Samples projected onto the line"></svg></div>
+    </div>
+    <aside class="ctl" aria-label="Controls for part 1">
+      <label for="ang"><span class="row">Angle of the line <b id="vang"></b></span></label>
+      <input type="range" id="ang" min="0" max="179" step="1">
+      <p class="hint">Turn the line until the shadow below is as spread out as you can make it.</p>
+      <div class="btns"><button class="pri" id="find" type="button">Let PCA find it</button></div>
+      <label>Try a dataset</label>
+      <div class="btns" id="sets"></div>
+      <div class="btns"><button id="reset" type="button">Reset</button></div>
+    </aside>
+  </div>
+</section>
+
+<section class="band stage" aria-label="Part 2: three genes">
+  <div class="wrap">
+    <div class="pic">
+      <h2>Part 2: Squash three genes onto a flat screen</h2>
+      <div class="meter" aria-live="polite">
+        <div><span class="big" id="pct3"></span> <span id="pct3Txt"></span></div>
+        <div class="bar"><i id="bar3Fill"></i><b id="bar3Max" title="Best possible: PC1 + PC2"></b></div>
+      </div>
+      <div class="fig"><svg id="cube" role="img" aria-label="A cloud of samples measured on three genes, which you can rotate" tabindex="0"></svg></div>
+      <p class="hint" style="margin-top:6px">Drag the cloud, or use the sliders, to look at it from any angle. Your screen is flat, so every view is a 2D shadow of three genes.</p>
+    </div>
+    <aside class="ctl" aria-label="Controls for part 2">
+      <label for="yaw"><span class="row">Turn left and right <b id="vyaw"></b></span></label>
+      <input type="range" id="yaw" min="-180" max="180" step="1">
+      <label for="pitch"><span class="row">Tilt up and down <b id="vpitch"></b></span></label>
+      <input type="range" id="pitch" min="-90" max="90" step="1">
+      <div class="btns"><button class="pri" id="snap" type="button">Show the PC1 + PC2 view</button></div>
+      <div class="btns"><button id="worst" type="button">Show the worst view</button></div>
+      <p class="hint" style="margin-top:10px">The best view is what a PCA plot shows: PC1 across, PC2 up.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="band" aria-label="How it works">
+  <div class="wrap">
+    <h2>What PCA does, in three steps</h2>
+    <div class="steps">
+      <div class="step"><h3>1. Find the longest direction</h3><p>PCA looks for the single line through the data along which the samples are most spread out. That line is <b>PC1</b>, the first principal component.</p></div>
+      <div class="step"><h3>2. Then the next, at a right angle</h3><p><b>PC2</b> is the most spread-out direction left over, at right angles to PC1. With 20,000 genes, PCA keeps going, but the first two or three usually hold most of the story.</p></div>
+      <div class="step"><h3>3. Plot the samples on PC1 and PC2</h3><p>Each sample gets a position on PC1 and PC2, and that is the familiar PCA plot. The axis labels, such as "PC1: 62% variance", tell you how much of the total spread each direction keeps.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band try" aria-label="Now try it">
+  <div class="wrap">
+    <h2>Now try it</h2>
+    <div class="qs">
+      <div class="q"><h3>Beat the computer</h3><p>In Part 1, turn the line by hand to keep as much spread as you can, then press "Let PCA find it". How close did you get? Where do treated and control samples land in the shadow at PC1?</p>
+        <details><summary>Show answer</summary><p>Most people get within a few degrees. At PC1 the two groups land on opposite ends of the shadow, because the treatment is the biggest difference in this data. That is exactly why PCA plots are the first check in RNA-seq: if groups separate along PC1, the treatment drives the main pattern.</p></details></div>
+      <div class="q"><h3>No pattern</h3><p>Load the "No pattern" dataset and press "Let PCA find it". How much spread does PC1 keep now, compared with the other datasets? What does that tell you?</p>
+        <details><summary>Show answer</summary><p>Only a little over half, close to the 50% you would get from any line through a round cloud. There is no dominant direction, so a PCA plot of data like this shows no clear groups. That is a result too: the biggest differences between samples are just noise.</p></details></div>
+      <div class="q"><h3>The worst view</h3><p>In Part 2, press "Show the worst view". Can you still tell control and treated samples apart? What does this say about choosing which genes to plot?</p>
+        <details><summary>Show answer</summary><p>Much less clearly, because the view throws away the main direction of difference. Plotting two genes you picked at random is like this: you may miss the real pattern. PCA avoids that by choosing the view for you. One caution: PC1 is the biggest difference, which is not always biology. A batch effect can be bigger than your treatment, so always check what PC1 lines up with.</p></details></div>
+    </div>
+    <p class="note">In real RNA-seq work, PCA is run on transformed counts (for example, DESeq2's plotPCA uses the 500 most variable genes after a variance-stabilising transform), and the data is centred before the directions are found, just as in this demo. The datasets here are simulated.</p>
+  </div>
+</section>
+</main>
+<section class="band bnx-next" aria-label="Keep learning"><div class="wrap"><h2>Keep learning</h2><ul><li><a href="rna-seq-sample-qc-pca.html">Lesson: Sample QC and PCA for RNA-seq →</a></li><li><a href="rna-seq-batch-effects.html">Lesson: Batch effects in RNA-seq →</a></li><li><a href="explainers.html">More interactive explainers →</a></li></ul></div></section>
+<footer class="bnx-foot"><p>&copy; 2026 BioNexus Hub. Content licensed under <a href="license.html">CC BY-NC-ND 4.0</a>. <a href="privacy.html">Privacy</a></p></footer>
+
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647;}
+function gauss(r){const u=Math.max(r(),1e-12),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+/* ---------- Part 1 ---------- */
+const SETS=[
+  {n:'Treated vs control',make(r){const a=35*Math.PI/180,pts=[];for(let i=0;i<26;i++){const g=i<13?0:1,t=(g?1.7:-1.7)+gauss(r)*0.75,o=gauss(r)*0.55;pts.push({x:t*Math.cos(a)-o*Math.sin(a),y:t*Math.sin(a)+o*Math.cos(a),g});}return pts;}},
+  {n:'Genes move together',make(r){const pts=[];for(let i=0;i<26;i++){const t=gauss(r)*2,o=gauss(r)*0.35;pts.push({x:t*0.78-o*0.62,y:t*0.62+o*0.78,g:t>0?1:0});}return pts;}},
+  {n:'No pattern',make(r){const pts=[];for(let i=0;i<26;i++)pts.push({x:gauss(r)*1.3,y:gauss(r)*1.3,g:i%2});return pts;}}
+];
+const s1={set:0,ang:100,pts:[],cov:null,best:0};
+let anim=null;
+function load(k){
+  s1.set=k;const raw=SETS[k].make(rng(4242+k*97));
+  const mx=raw.reduce((a,p)=>a+p.x,0)/raw.length,my=raw.reduce((a,p)=>a+p.y,0)/raw.length;
+  s1.pts=raw.map(p=>({x:p.x-mx,y:p.y-my,g:p.g}));
+  let sxx=0,syy=0,sxy=0;s1.pts.forEach(p=>{sxx+=p.x*p.x;syy+=p.y*p.y;sxy+=p.x*p.y;});
+  const n=s1.pts.length-1;s1.cov={sxx:sxx/n,syy:syy/n,sxy:sxy/n};
+  let b=0.5*Math.atan2(2*s1.cov.sxy,s1.cov.sxx-s1.cov.syy)*180/Math.PI;s1.best=(b+180)%180;
+}
+const varAt=deg=>{const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),v=s1.cov;return v.sxx*c*c+2*v.sxy*c*s+v.syy*s*s;};
+const tot1=()=>s1.cov.sxx+s1.cov.syy;
+const col=g=>g?'var(--purple)':'var(--blue)';
+
+function draw1(){
+  const svg=$('plot'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const m=34,R=Math.max(...s1.pts.map(p=>Math.hypot(p.x,p.y)))*1.08,sc=Math.min(W-2*m,H-2*m)/(2*R),cx=W/2,cy=H/2;
+  const X=x=>cx+x*sc,Y=y=>cy-y*sc;
+  const t=s1.ang*Math.PI/180,ux=Math.cos(t),uy=Math.sin(t),L=Math.hypot(W,H);
+  let h=`<line x1="${m/2}" y1="${cy}" x2="${W-m/2}" y2="${cy}" stroke="var(--faint)"/><line x1="${cx}" y1="${m/2}" x2="${cx}" y2="${H-m/2}" stroke="var(--faint)"/>`;
+  h+=`<text x="${W-m/2}" y="${cy-8}" text-anchor="end">Gene A</text><text x="${cx+8}" y="${m/2+12}">Gene B</text>`;
+  h+=`<line x1="${cx-ux*L}" y1="${cy+uy*L}" x2="${cx+ux*L}" y2="${cy-uy*L}" stroke="var(--green)" stroke-width="3"/>`;
+  s1.pts.forEach(p=>{const d=p.x*ux+p.y*uy;h+=`<line x1="${X(p.x)}" y1="${Y(p.y)}" x2="${X(d*ux)}" y2="${Y(d*uy)}" stroke="${col(p.g)}" stroke-dasharray="3 3" opacity=".55"/>`;});
+  s1.pts.forEach(p=>{h+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="7" fill="${col(p.g)}" stroke="var(--bg)" stroke-width="2"/>`;});
+  svg.innerHTML=h;
+  // shadow strip
+  const sv=$('shadow'),SW=sv.clientWidth,SH=sv.clientHeight;if(!SW)return;
+  const ssc=(SW-40)/(2*R);let sh=`<line x1="16" y1="${SH/2}" x2="${SW-16}" y2="${SH/2}" stroke="var(--green)" stroke-width="3"/>`;
+  s1.pts.forEach(p=>{const d=p.x*ux+p.y*uy;sh+=`<circle cx="${SW/2+d*ssc}" cy="${SH/2+(p.g?9:-9)}" r="7" fill="${col(p.g)}" opacity=".9"/>`;});
+  sv.innerHTML=sh;
+}
+function render1(){
+  const v=varAt(s1.ang)/tot1()*100,b=varAt(s1.best)/tot1()*100;
+  $('vang').textContent=Math.round(s1.ang)+'°';
+  $('pct').textContent=Math.round(v)+'%';
+  $('pctTxt').textContent=Math.abs(v-b)<0.5?'of the spread kept. This line is PC1, the best possible.':`of the spread kept by your line. The best line keeps ${Math.round(b)}%.`;
+  $('barFill').style.width=v+'%';$('barMax').style.left=`calc(${b}% - 1px)`;
+  document.querySelectorAll('#sets button').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.k===s1.set)));
+  draw1();
+}
+const ro1=new ResizeObserver(draw1);ro1.observe($('plot'));
+const ro1b=new ResizeObserver(draw1);ro1b.observe($('shadow'));
+$('ang').addEventListener('input',()=>{if(anim)cancelAnimationFrame(anim);s1.ang=+$('ang').value;render1();});
+$('find').addEventListener('click',()=>{
+  if(anim)cancelAnimationFrame(anim);
+  let from=s1.ang,to=s1.best;let d=to-from;if(d>90)d-=180;if(d<-90)d+=180;
+  if(reduce){s1.ang=to;$('ang').value=Math.round(to)%180;render1();return;}
+  const t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/800),e=1-(1-k)**3;s1.ang=((from+d*e)%180+180)%180;$('ang').value=Math.round(s1.ang)%180;render1();if(k<1)anim=requestAnimationFrame(step);else anim=null;};
+  anim=requestAnimationFrame(step);
+});
+$('sets').innerHTML=SETS.map((s,k)=>`<button type="button" data-k="${k}">${s.n}</button>`).join('');
+$('sets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(anim)cancelAnimationFrame(anim);load(+b.dataset.k);render1();});
+$('reset').addEventListener('click',()=>{if(anim)cancelAnimationFrame(anim);load(0);s1.ang=100;$('ang').value=100;render1();});
+
+/* ---------- Part 2 ---------- */
+const s2={yaw:-150,pitch:20,pts:[],tot:0,best:0,pcs:null};
+{
+  const r=rng(9001),u1=[0.62,0.55,0.56],u2=[-0.6,0.78,-0.15],u3=[0.5,0.3,-0.81];
+  for(let i=0;i<40;i++){const g=i<20?0:1,a=(g?1.8:-1.8)+gauss(r)*0.7,b=gauss(r)*1.0,c=gauss(r)*0.6;
+    s2.pts.push({p:[0,1,2].map(k=>a*u1[k]+b*u2[k]+c*u3[k]),g});}
+  const mean=[0,1,2].map(k=>s2.pts.reduce((s,q)=>s+q.p[k],0)/s2.pts.length);
+  s2.pts.forEach(q=>{q.p=q.p.map((v,k)=>v-mean[k]);});
+  const C=[[0,0,0],[0,0,0],[0,0,0]];
+  s2.pts.forEach(q=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i][j]+=q.p[i]*q.p[j]/(s2.pts.length-1);});
+  s2.tot=C[0][0]+C[1][1]+C[2][2];
+  // Jacobi eigen decomposition of the 3x3 covariance
+  const A=C.map(r=>r.slice()),V=[[1,0,0],[0,1,0],[0,0,1]];
+  for(let sweep=0;sweep<50;sweep++){
+    for(const [p,q] of [[0,1],[0,2],[1,2]]){
+      if(Math.abs(A[p][q])<1e-12)continue;
+      const th=0.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]),c=Math.cos(th),s=Math.sin(th);
+      for(let k=0;k<3;k++){const akp=A[k][p],akq=A[k][q];A[k][p]=c*akp-s*akq;A[k][q]=s*akp+c*akq;}
+      for(let k=0;k<3;k++){const apk=A[p][k],aqk=A[q][k];A[p][k]=c*apk-s*aqk;A[q][k]=s*apk+c*aqk;}
+      for(let k=0;k<3;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq;}
+    }
+  }
+  const ev=[0,1,2].map(i=>({val:A[i][i],vec:[V[0][i],V[1][i],V[2][i]]})).sort((a,b)=>b.val-a.val);
+  s2.pcs=ev;s2.best=(ev[0].val+ev[1].val)/s2.tot*100;
+}
+const D2R=Math.PI/180;
+function rot(v){const a=s2.yaw*D2R,b=s2.pitch*D2R;
+  const x1=v[0]*Math.cos(a)-v[2]*Math.sin(a),z1=v[0]*Math.sin(a)+v[2]*Math.cos(a),y1=v[1];
+  return [x1,y1*Math.cos(b)-z1*Math.sin(b),y1*Math.sin(b)+z1*Math.cos(b)];}
+function viewFrom(v){ // set yaw/pitch so that direction v points straight at the viewer
+  const a=Math.atan2(v[0],v[2]),r=Math.hypot(v[0],v[2]),b=Math.atan2(v[1],r);
+  return [a/D2R,b/D2R];}
+function draw2(){
+  const svg=$('cube'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const R=Math.max(...s2.pts.map(q=>Math.hypot(...q.p)))*1.1,sc=Math.min(W,H)/(2*R),cx=W/2,cy=H/2;
+  let h='';
+  [['Gene A',[1,0,0]],['Gene B',[0,1,0]],['Gene C',[0,0,1]]].forEach(([n,v])=>{
+    const e=rot(v.map(x=>x*R*0.85)),f=rot(v.map(x=>-x*R*0.85));
+    h+=`<line x1="${cx+f[0]*sc}" y1="${cy-f[1]*sc}" x2="${cx+e[0]*sc}" y2="${cy-e[1]*sc}" stroke="var(--faint)" stroke-width="1.5"/>`;
+    h+=`<text x="${cx+e[0]*sc}" y="${cy-e[1]*sc}" text-anchor="middle" dy="-4">${n}</text>`;
+  });
+  const P=s2.pts.map(q=>({r:rot(q.p),g:q.g})).sort((a,b)=>a.r[2]-b.r[2]);
+  P.forEach(q=>{const k=(q.r[2]/R+1)/2;h+=`<circle cx="${cx+q.r[0]*sc}" cy="${cy-q.r[1]*sc}" r="${(5+k*4).toFixed(1)}" fill="${col(q.g)}" stroke="var(--bg)" stroke-width="1.5" opacity="${(0.65+k*0.35).toFixed(2)}"/>`;});
+  svg.innerHTML=h;
+}
+function render2(){
+  let vx=0,vy=0;s2.pts.forEach(q=>{const r=rot(q.p);vx+=r[0]*r[0];vy+=r[1]*r[1];});
+  const n=s2.pts.length-1,v=(vx+vy)/n/s2.tot*100,b=s2.best;
+  $('vyaw').textContent=Math.round(s2.yaw)+'°';$('vpitch').textContent=Math.round(s2.pitch)+'°';
+  $('pct3').textContent=Math.round(v)+'%';
+  $('pct3Txt').textContent=Math.abs(v-b)<0.5?'of the spread visible. This is the PC1 + PC2 view, the best flat view.':`of the spread visible from here. The best flat view shows ${Math.round(b)}%.`;
+  $('bar3Fill').style.width=v+'%';$('bar3Max').style.left=`calc(${b}% - 1px)`;
+  draw2();
+}
+const ro2=new ResizeObserver(draw2);ro2.observe($('cube'));
+let anim2=null;
+function goTo(y,p){
+  if(anim2)cancelAnimationFrame(anim2);
+  let dy=y-s2.yaw;dy=((dy+540)%360)-180;const y0=s2.yaw,p0=s2.pitch,dp=p-p0;
+  const set=(yy,pp)=>{s2.yaw=((yy+540)%360)-180;s2.pitch=pp;$('yaw').value=Math.round(s2.yaw);$('pitch').value=Math.round(s2.pitch);render2();};
+  if(reduce){set(y0+dy,p);return;}
+  const t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/900),e=1-(1-k)**3;set(y0+dy*e,p0+dp*e);if(k<1)anim2=requestAnimationFrame(step);else anim2=null;};
+  anim2=requestAnimationFrame(step);
+}
+$('yaw').addEventListener('input',()=>{if(anim2)cancelAnimationFrame(anim2);s2.yaw=+$('yaw').value;render2();});
+$('pitch').addEventListener('input',()=>{if(anim2)cancelAnimationFrame(anim2);s2.pitch=+$('pitch').value;render2();});
+$('snap').addEventListener('click',()=>{const [y,p]=viewFrom(s2.pcs[2].vec);goTo(y,p);});
+$('worst').addEventListener('click',()=>{const [y,p]=viewFrom(s2.pcs[0].vec);goTo(y,p);});
+{
+  const svg=$('cube');let drag=null;
+  svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:s2.yaw,pitch:s2.pitch};svg.setPointerCapture(e.pointerId);if(anim2)cancelAnimationFrame(anim2);});
+  svg.addEventListener('pointermove',e=>{if(!drag)return;s2.yaw=((drag.yaw-(e.clientX-drag.x)*0.6+540)%360)-180;s2.pitch=Math.max(-90,Math.min(90,drag.pitch+(e.clientY-drag.y)*0.6));$('yaw').value=Math.round(s2.yaw);$('pitch').value=Math.round(s2.pitch);render2();});
+  const end=()=>{drag=null;};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+  svg.addEventListener('keydown',e=>{const k={ArrowLeft:[5,0],ArrowRight:[-5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];if(!k)return;e.preventDefault();s2.yaw=((s2.yaw+k[0]+540)%360)-180;s2.pitch=Math.max(-90,Math.min(90,s2.pitch+k[1]));$('yaw').value=Math.round(s2.yaw);$('pitch').value=Math.round(s2.pitch);render2();});
+}
+
+load(0);$('ang').value=s1.ang;render1();
+$('yaw').value=s2.yaw;$('pitch').value=s2.pitch;render2();
+}
+</script>
+<script src="reactions.js" defer></script>
+</body>
+</html>
